@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { ProposalStatus } from '@/core/domain/types';
+import type { ProposalPayload, ProposalStatus } from '@/core/domain/types';
 import { queryKeys } from '@/core/queryKeys';
 import type { ProposalInput } from '@/core/repositories/contracts';
 import { useRepositories } from '@/core/repositories/RepositoryContext';
@@ -29,7 +29,8 @@ export function useReviewProposal() {
   const { proposals } = useRepositories();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (review: { id: string; approve: true; payload: Record<string, string | number> } | { id: string; approve: false; note: string }) =>
+    // bazinga: payload con listas de músculos.
+    mutationFn: (review: { id: string; approve: true; payload: ProposalPayload } | { id: string; approve: false; note: string }) =>
       review.approve ? proposals.approve(review.id, review.payload) : proposals.reject(review.id, review.note),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.proposals.all });

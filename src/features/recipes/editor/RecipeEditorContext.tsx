@@ -29,7 +29,8 @@ interface RecipeEditorValue {
   /** Evaluación recalculada en cada cambio. */
   nutrition: RecipeNutrition;
   ingredientsById: ReadonlyMap<string, Ingredient>;
-  canPropose: boolean;
+  /** Si el usuario puede crear ingredientes propios desde el editor (sólo clientes). */
+  canCreateIngredient: boolean;
   setText(key: TextKey, value: string): void;
   addIngredient(ingredient: Ingredient): void;
   setGrams(ingredientId: string, grams: string): void;
@@ -38,7 +39,7 @@ interface RecipeEditorValue {
   addStep(): void;
   removeStep(index: number): void;
   moveStep(index: number, direction: -1 | 1): void;
-  proposeIngredient(name: string): void;
+  createIngredient(name: string): void;
   next(): void;
   back(): boolean;
 }
@@ -59,11 +60,11 @@ function toDraft(recipe?: Recipe): RecipeDraft {
 interface RecipeEditorProviderProps extends PropsWithChildren {
   initial?: Recipe;
   onSaved(recipe: Recipe): void;
-  /** Sólo clientes: abre el flujo de propuesta de ingrediente. */
-  onProposeIngredient?: (name: string) => void;
+  /** Sólo clientes: abre la creación de un ingrediente propio (sin moderación). */
+  onCreateIngredient?: (name: string) => void;
 }
 
-export function RecipeEditorProvider({ initial, onSaved, onProposeIngredient, children }: RecipeEditorProviderProps) {
+export function RecipeEditorProvider({ initial, onSaved, onCreateIngredient, children }: RecipeEditorProviderProps) {
   const [draft, setDraft] = useState<RecipeDraft>(() => toDraft(initial));
   const [step, setStep] = useState(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -129,7 +130,7 @@ export function RecipeEditorProvider({ initial, onSaved, onProposeIngredient, ch
       saving: save.isPending,
       nutrition,
       ingredientsById,
-      canPropose: !!onProposeIngredient,
+      canCreateIngredient: !!onCreateIngredient,
       setText: (key, v) => update((d) => ({ ...d, [key]: v }), key),
       addIngredient: (ingredient) =>
         update((d) => ({ ...d, ingredients: [...d.ingredients, { ingredientId: ingredient.id, grams: '100' }] }), 'ingredients'),
@@ -147,7 +148,7 @@ export function RecipeEditorProvider({ initial, onSaved, onProposeIngredient, ch
           [steps[index], steps[target]] = [steps[target]!, steps[index]!];
           return { ...d, steps };
         }),
-      proposeIngredient: (name) => onProposeIngredient?.(name),
+      createIngredient: (name) => onCreateIngredient?.(name),
       next: () => {
         if (step === RECIPE_STEP_TITLES.length - 1) return submit();
         if (validateStep(step)) {
@@ -162,7 +163,7 @@ export function RecipeEditorProvider({ initial, onSaved, onProposeIngredient, ch
         return true;
       },
     }),
-    [draft, step, errors, save.isPending, nutrition, ingredientsById, onProposeIngredient, update, submit, validateStep]
+    [draft, step, errors, save.isPending, nutrition, ingredientsById, onCreateIngredient, update, submit, validateStep]
   );
 
   return <RecipeEditorContext.Provider value={value}>{children}</RecipeEditorContext.Provider>;

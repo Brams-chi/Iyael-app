@@ -17,7 +17,10 @@ export const clientAccountSection: MenuSection = {
   title: 'Mi cuenta',
   links: [
     { label: 'Mi perfil', subtitle: 'Propuestas y datos de la cuenta', icon: 'person', href: '/profile' },
-    { label: 'Datos personales', subtitle: 'Peso, estatura y edad', icon: 'bodyData', href: '/personal-data' },
+    { label: 'Datos personales', subtitle: 'Peso, estatura, edad y metas', icon: 'bodyData', href: '/personal-data' },
+    { label: 'Análisis InBody', subtitle: 'Tu composición corporal en el tiempo', icon: 'scan', href: '/body-scans' },
+    { label: 'Mis ingredientes', subtitle: 'Los que creaste tú', icon: 'food', href: '/my-ingredients' },
+    { label: 'Recordatorios', subtitle: 'Comidas y entrenamiento', icon: 'bell', href: '/reminders' },
   ],
 };
 

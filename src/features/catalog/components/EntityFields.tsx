@@ -1,8 +1,10 @@
 import { View } from 'react-native';
 
 import type { FormErrors } from '@/shared/hooks/useForm';
+import { MUSCLES } from '@/core/domain/muscles';
+import type { MuscleId } from '@/core/domain/types';
 import { useTheme } from '@/shared/theme/ThemeProvider';
-import { AppText, ChipGroup, TextField } from '@/shared/ui';
+import { AppText, ChipGroup, ChipMultiSelect, TextField } from '@/shared/ui';
 
 import type { FieldConfig } from '../fields';
 import { useCategories } from '../hooks';
@@ -40,6 +42,8 @@ export function EntityFields({ fields, values, errors, setField }: EntityFieldsP
             return <SelectField key={field.key} label={field.label} options={field.options} {...common} />;
           case 'category':
             return <CategoryField key={field.key} label={field.label} {...common} />;
+          case 'muscles':
+            return <MuscleField key={field.key} label={field.label} {...common} exclude={field.exclude ? values[field.exclude] : undefined} />;
         }
       })}
     </View>
@@ -61,6 +65,33 @@ function SelectField({ label, options, value, onChange, error }: SelectProps & {
         {label}
       </AppText>
       <ChipGroup options={options} value={value || null} onChange={onChange} accessibilityLabel={label} />
+      {error ? (
+        <AppText variant="caption" tone="danger">
+          {error}
+        </AppText>
+      ) : null}
+    </View>
+  );
+}
+
+const muscleOptions = MUSCLES.map((m) => ({ value: m.id, label: m.label }));
+const splitIds = (raw: string | undefined) => (raw ?? '').split(',').filter(Boolean) as MuscleId[];
+
+/** bazinga: el formulario guarda texto; los músculos viajan como ids separados por coma y el esquema los convierte a lista. */
+function MuscleField({ label, value, onChange, error, exclude }: SelectProps & { exclude?: string }) {
+  const { spacing } = useTheme();
+  return (
+    <View style={{ gap: spacing.xs }}>
+      <AppText variant="caption" tone="muted">
+        {label}
+      </AppText>
+      <ChipMultiSelect
+        options={muscleOptions}
+        value={splitIds(value)}
+        disabled={splitIds(exclude)}
+        onChange={(ids) => onChange(ids.join(','))}
+        accessibilityLabel={label}
+      />
       {error ? (
         <AppText variant="caption" tone="danger">
           {error}

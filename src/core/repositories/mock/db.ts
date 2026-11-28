@@ -1,18 +1,27 @@
 import type {
   BodyMetrics,
+  BodyScan,
   Exercise,
+  ExtraWorkout,
+  FoodLogEntry,
   FoodCategory,
   Ingredient,
   MealLog,
+  ExerciseLog,
   MealType,
   MenuSlot,
+  NutritionTargetsSetting,
   Proposal,
   RecipeIngredientLine,
+  ReportReason,
+  ReportStatus,
+  ReportTargetType,
   Role,
   Routine,
+  RoutineExercise,
   Weekday,
-  WorkoutLog,
 } from '@/core/domain/types';
+import type { SnackTemplate } from '@/core/domain/snacks';
 
 /**
  * Base de datos en memoria SÓLO para desarrollo del front.
@@ -57,7 +66,7 @@ export interface MockShare {
   createdAt: string;
 }
 
-export interface MockMenuSlot extends Omit<MenuSlot, 'recipeTitle'> {
+export interface MockMenuSlot extends Omit<MenuSlot, 'recipeTitle' | 'nutrients'> {
   ownerId: string;
 }
 
@@ -65,8 +74,29 @@ export interface MockMealLog extends MealLog {
   userId: string;
 }
 
-export interface MockWorkoutLog extends WorkoutLog {
+// bazinga: el perfil del ejercicio no se guarda en la rutina: se resuelve al leer, así refleja cambios del catálogo.
+export type MockRoutineExercise = Omit<RoutineExercise, 'profile'>;
+export type MockRoutine = Omit<Routine, 'exercises'> & { exercises: MockRoutineExercise[] };
+
+export interface MockExerciseLog extends ExerciseLog {
   userId: string;
+}
+
+/** Filas con dueño: el servidor siempre filtra por `userId` del token. */
+export type MockFoodLogEntry = Omit<FoodLogEntry, 'removable'> & { userId: string };
+export type MockExtraWorkout = Omit<ExtraWorkout, 'profile'> & { userId: string };
+export type MockBodyScan = BodyScan & { userId: string };
+
+export interface MockReport {
+  id: string;
+  reporterId: string;
+  targetType: ReportTargetType;
+  targetId: string;
+  reason: ReportReason;
+  details: string;
+  status: ReportStatus;
+  resolutionNote?: string;
+  createdAt: string;
 }
 
 export const DEMO_PASSWORD = 'Lunchy2026!';
@@ -91,7 +121,7 @@ const categories: FoodCategory[] = [
 ];
 
 const ing = (id: string, name: string, categoryId: string, kcal100: number, protein100: number, carbs100: number, fat100: number): Ingredient => ({
-  id, name, categoryId, kcal100, protein100, carbs100, fat100,
+  id, ownerId: null, name, categoryId, kcal100, protein100, carbs100, fat100,
 });
 
 const ingredients: Ingredient[] = [
@@ -192,17 +222,18 @@ const menuSlots: MockMenuSlot[] = weekdays.flatMap((weekday) =>
   }))
 );
 
+// bazinga: catálogo migrado de `muscleGroup` (texto) a MET + músculos principales/secundarios. MET de referencia (Compendium of Physical Activities).
 const exercises: Exercise[] = [
-  { id: 'e-squat', name: 'Sentadilla', muscleGroup: 'Piernas', type: 'strength' },
-  { id: 'e-rdl', name: 'Peso muerto rumano', muscleGroup: 'Piernas', type: 'strength' },
-  { id: 'e-lunge', name: 'Zancadas', muscleGroup: 'Piernas', type: 'strength' },
-  { id: 'e-plank', name: 'Plancha', muscleGroup: 'Core', type: 'strength' },
-  { id: 'e-push', name: 'Flexiones', muscleGroup: 'Pecho', type: 'strength' },
-  { id: 'e-row', name: 'Remo con mancuerna', muscleGroup: 'Espalda', type: 'strength' },
-  { id: 'e-press', name: 'Press militar', muscleGroup: 'Hombros', type: 'strength' },
-  { id: 'e-run', name: 'Trote', muscleGroup: 'Cardio', type: 'cardio' },
-  { id: 'e-bike', name: 'Bicicleta', muscleGroup: 'Cardio', type: 'cardio' },
-  { id: 'e-hip', name: 'Movilidad de cadera', muscleGroup: 'Movilidad', type: 'mobility' },
+  { id: 'e-squat', ownerId: null, name: 'Sentadilla', type: 'strength', met: 5, primaryMuscles: ['quads', 'glutes'], secondaryMuscles: ['hamstrings', 'core'] },
+  { id: 'e-rdl', ownerId: null, name: 'Peso muerto rumano', type: 'strength', met: 6, primaryMuscles: ['hamstrings', 'glutes'], secondaryMuscles: ['back', 'core'] },
+  { id: 'e-lunge', ownerId: null, name: 'Zancadas', type: 'strength', met: 4, primaryMuscles: ['quads', 'glutes'], secondaryMuscles: ['hamstrings', 'calves'] },
+  { id: 'e-plank', ownerId: null, name: 'Plancha', type: 'strength', met: 3.8, primaryMuscles: ['core'], secondaryMuscles: ['shoulders'] },
+  { id: 'e-push', ownerId: null, name: 'Flexiones', type: 'strength', met: 3.8, primaryMuscles: ['chest'], secondaryMuscles: ['triceps', 'shoulders', 'core'] },
+  { id: 'e-row', ownerId: null, name: 'Remo con mancuerna', type: 'strength', met: 5, primaryMuscles: ['back'], secondaryMuscles: ['biceps', 'shoulders'] },
+  { id: 'e-press', ownerId: null, name: 'Press militar', type: 'strength', met: 5, primaryMuscles: ['shoulders'], secondaryMuscles: ['triceps', 'core'] },
+  { id: 'e-run', ownerId: null, name: 'Trote', type: 'cardio', met: 8, primaryMuscles: ['quads', 'calves'], secondaryMuscles: ['hamstrings', 'glutes', 'core'] },
+  { id: 'e-bike', ownerId: null, name: 'Bicicleta', type: 'cardio', met: 7, primaryMuscles: ['quads'], secondaryMuscles: ['hamstrings', 'glutes', 'calves'] },
+  { id: 'e-hip', ownerId: null, name: 'Movilidad de cadera', type: 'mobility', met: 2.5, primaryMuscles: ['glutes'], secondaryMuscles: ['core'] },
 ];
 
 const exerciseName = (id: string) => exercises.find((e) => e.id === id)?.name ?? '';
@@ -211,7 +242,7 @@ const rex = (exerciseId: string, weekday: Weekday, sets: number, reps: number | 
   id: `rx-${++rx}`, exerciseId, exerciseName: exerciseName(exerciseId), weekday, sets, reps, durationSec, restSec,
 });
 
-const routines: Routine[] = [
+const routines: MockRoutine[] = [
   {
     id: 'rt-strength', ownerId: 'u-client', name: 'Fuerza 4 días', weekdays: [1, 3, 4, 6],
     exercises: [
@@ -248,8 +279,16 @@ const shares: MockShare[] = [
 
 const proposals: (Omit<Proposal, 'author'> & { authorId: string })[] = [
   { id: 'p-1', authorId: 'u-camila', type: 'ingredient', status: 'pending', createdAt: '2026-11-12T10:00:00.000Z', payload: { name: 'Kale', categoryId: 'c-veg', kcal100: 49, protein100: 4.3, carbs100: 8.8, fat100: 0.9 } },
-  { id: 'p-2', authorId: 'u-diego', type: 'exercise', status: 'pending', createdAt: '2026-11-12T11:30:00.000Z', payload: { name: 'Hip thrust', muscleGroup: 'Glúteos', type: 'strength' } },
+  { id: 'p-2', authorId: 'u-diego', type: 'exercise', status: 'pending', createdAt: '2026-11-12T11:30:00.000Z', payload: { name: 'Hip thrust', type: 'strength', met: 5, primaryMuscles: ['glutes'], secondaryMuscles: ['hamstrings'] } },
   { id: 'p-3', authorId: 'u-client', type: 'ingredient', status: 'pending', createdAt: '2026-11-13T08:15:00.000Z', payload: { name: 'Tofu firme', categoryId: 'c-prot', kcal100: 144, protein100: 17.3, carbs100: 2.8, fat100: 8.7 } },
+];
+
+// bazinga: combinaciones base de snack (carbohidrato + proteína) con ingredientes del catálogo oficial; se escalan al gasto del extra.
+const snackTemplates: SnackTemplate[] = [
+  { id: 'sn-yogurt-banana', title: 'Yogur griego con plátano', items: [{ ingredientId: 'i-yogurt', grams: 170 }, { ingredientId: 'i-banana', grams: 120 }] },
+  { id: 'sn-oats-milk', title: 'Avena con leche', items: [{ ingredientId: 'i-oats', grams: 40 }, { ingredientId: 'i-milk', grams: 200 }] },
+  { id: 'sn-apple-almond', title: 'Manzana con almendras', items: [{ ingredientId: 'i-apple', grams: 150 }, { ingredientId: 'i-almond', grams: 15 }] },
+  { id: 'sn-banana-milk', title: 'Plátano y leche', items: [{ ingredientId: 'i-banana', grams: 120 }, { ingredientId: 'i-milk', grams: 250 }] },
 ];
 
 export const db = {
@@ -261,14 +300,35 @@ export const db = {
   mealLogs: [] as MockMealLog[],
   exercises,
   routines,
-  workoutLogs: [] as MockWorkoutLog[],
+  exerciseLogs: [] as MockExerciseLog[],
   connections,
   shares,
   proposals,
   /** Datos corporales por id de usuario. */
   bodyMetrics: {
-    'u-client': { weightKg: 64, heightCm: 168, age: 29, updatedAt: '2026-11-10T12:00:00.000Z' },
+    'u-client': { weightKg: 64, heightCm: 168, age: 29, targetWeightKg: 62, sex: 'female', activityLevel: 'light', updatedAt: '2026-11-10T12:00:00.000Z' },
   } as Record<string, BodyMetrics>,
+  /** Sin fila = cálculo diario (`estimated`) y sin metas manuales. */
+  nutritionTargets: {} as Record<string, NutritionTargetsSetting>,
+  snackTemplates,
+  foodLogs: [] as MockFoodLogEntry[],
+  extraWorkouts: [] as MockExtraWorkout[],
+  bodyScans: [
+    {
+      id: 'bs-1', userId: 'u-client', date: '2026-08-12', weightKg: 66.4, bodyFatPct: 29.1, muscleMassKg: 24.8, visceralFat: 7, bodyAge: 32,
+      note: 'Primer examen en el gimnasio.', attachment: null, createdAt: '2026-08-12T10:00:00.000Z',
+    },
+    {
+      id: 'bs-2', userId: 'u-client', date: '2026-10-14', weightKg: 64.9, bodyFatPct: 27.4, muscleMassKg: 25.3, visceralFat: 6, bodyAge: 30,
+      note: '', attachment: null, createdAt: '2026-10-14T10:00:00.000Z',
+    },
+  ] as MockBodyScan[],
+  reports: [
+    {
+      id: 'rp-1', reporterId: 'u-vale', targetType: 'recipe', targetId: 'r-chickpea', reason: 'misleading_health',
+      details: 'Dice que es apta para todo tipo de dieta y no es así.', status: 'open', createdAt: '2026-11-13T19:40:00.000Z',
+    },
+  ] as MockReport[],
 };
 
 export type MockDb = typeof db;

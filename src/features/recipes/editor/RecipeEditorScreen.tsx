@@ -10,7 +10,7 @@ interface RecipeEditorScreenProps {
   recipeId?: string;
   onSaved: (recipe: Recipe) => void;
   onCancel: () => void;
-  onProposeIngredient?: (name: string) => void;
+  onCreateIngredient?: (name: string) => void;
 }
 
 /** Monta el contexto del editor sólo en esta ruta. Compartida por cliente y admin. */
@@ -29,9 +29,9 @@ function ExistingRecipeEditor({ recipeId, ...props }: RecipeEditorScreenProps & 
   );
 }
 
-function EditorWithContext({ initial, onSaved, onCancel, onProposeIngredient }: Omit<RecipeEditorScreenProps, 'recipeId'> & { initial?: Recipe }) {
+function EditorWithContext({ initial, onSaved, onCancel, onCreateIngredient }: Omit<RecipeEditorScreenProps, 'recipeId'> & { initial?: Recipe }) {
   return (
-    <RecipeEditorProvider initial={initial} onSaved={onSaved} onProposeIngredient={onProposeIngredient}>
+    <RecipeEditorProvider initial={initial} onSaved={onSaved} onCreateIngredient={onCreateIngredient}>
       <RecipeEditor onCancel={onCancel} />
     </RecipeEditorProvider>
   );

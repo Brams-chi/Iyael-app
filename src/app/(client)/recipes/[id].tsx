@@ -5,6 +5,7 @@ import { errorMessage } from '@/core/domain/errors';
 import type { Recipe } from '@/core/domain/types';
 import { useCurrentUser } from '@/features/auth/AuthContext';
 import { RecipeDetail } from '@/features/recipes/components/RecipeDetail';
+import { ReportButton } from '@/features/reports/components/ReportButton';
 import { useDeleteRecipe, useRecipe } from '@/features/recipes/hooks';
 import { ShareSheet } from '@/features/social/components/ShareSheet';
 import { useTheme } from '@/shared/theme/ThemeProvider';
@@ -18,7 +19,19 @@ export default function RecipeDetailScreen() {
   return (
     <Screen>
       <QueryState query={recipe}>
-        {(data) => <RecipeDetail recipe={data} actions={data.ownerId === user.id ? <OwnerActions recipe={data} /> : null} />}
+        {(data) => (
+          <RecipeDetail
+            recipe={data}
+            actions={
+              data.ownerId === user.id ? (
+                <OwnerActions recipe={data} />
+              ) : data.ownerId !== null ? (
+                // Contenido de otra persona (compartido): se puede denunciar.
+                <ReportButton targetType="recipe" targetId={data.id} />
+              ) : null
+            }
+          />
+        )}
       </QueryState>
     </Screen>
   );

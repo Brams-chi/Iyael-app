@@ -135,11 +135,22 @@ export function createMockSocialRepository(db: MockDb, guard: Guard): SocialRepo
       if (!share || share.resourceType !== 'recipe') throw new AppError('not_found', '');
       const original = db.recipes.find((r) => r.id === share.resourceId);
       if (!original) throw new AppError('not_found', '');
+      // Los ingredientes privados del autor se duplican como propios: la copia es independiente
+      // y el autor puede editar o borrar los suyos sin afectarla.
+      const cloned = new Map<string, string>();
+      for (const line of original.ingredients) {
+        const ingredient = db.ingredients.find((i) => i.id === line.ingredientId);
+        if (ingredient && ingredient.ownerId !== null && ingredient.ownerId !== user.id) {
+          const clone = { ...ingredient, id: newId('i'), ownerId: user.id };
+          db.ingredients.push(clone);
+          cloned.set(ingredient.id, clone.id);
+        }
+      }
       const copy = {
         ...original,
         id: newId('r'),
         ownerId: user.id,
-        ingredients: original.ingredients.map((l) => ({ ...l })),
+        ingredients: original.ingredients.map((l) => ({ ...l, ingredientId: cloned.get(l.ingredientId) ?? l.ingredientId })),
         steps: [...original.steps],
         updatedAt: new Date().toISOString(),
       };

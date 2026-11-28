@@ -11,9 +11,14 @@ interface TodayValue {
   slotsQuery: ReturnType<typeof useDaySlots>;
   statusFor(slotId: string): MealLogStatus | undefined;
   toggle(slotId: string): void;
+  // bazinga: estado explícito para "No la comí" / "Comí otra cosa" (P5-A).
+  setStatus(slotId: string, status: MealLogStatus | null): void;
   done: number;
+  skipped: number;
   total: number;
-  /** Primera comida sin marcar a partir de la hora actual (o la primera pendiente). */
+  /** Minutos desde medianoche al abrir la pantalla: define qué comidas ya tocaban. */
+  minutesNow: number;
+  /** Primera comida sin resolver a partir de la hora actual (o la primera pendiente). */
   nextSlot?: MenuSlot;
 }
 
@@ -27,24 +32,28 @@ export function TodayProvider({ children }: PropsWithChildren) {
   const dateKey = toDateKey(now);
   const slotsQuery = useDaySlots(weekday);
   const logsQuery = useMealLogs(dateKey);
-  const setStatus = useSetMealStatus(dateKey);
+  const setMealStatus = useSetMealStatus(dateKey);
   const minutesNow = now.getHours() * 60 + now.getMinutes();
 
   const value = useMemo<TodayValue>(() => {
     const logs = new Map((logsQuery.data ?? []).map((l) => [l.slotId, l.status]));
     const slots = slotsQuery.data ?? [];
-    const pending = slots.filter((s) => logs.get(s.id) !== 'done');
+    // bazinga: una comida omitida ya está resuelta: no cuenta como hecha ni como próxima.
+    const unresolved = slots.filter((s) => !logs.has(s.id));
     return {
       date: now,
       weekday,
       slotsQuery,
       statusFor: (slotId) => logs.get(slotId),
-      toggle: (slotId) => setStatus.mutate({ slotId, status: logs.get(slotId) === 'done' ? null : 'done' }),
-      done: slots.length - pending.length,
+      toggle: (slotId) => setMealStatus.mutate({ slotId, status: logs.get(slotId) === 'done' ? null : 'done' }),
+      setStatus: (slotId, status) => setMealStatus.mutate({ slotId, status }),
+      done: slots.filter((s) => logs.get(s.id) === 'done').length,
+      skipped: slots.filter((s) => logs.get(s.id) === 'skipped').length,
       total: slots.length,
-      nextSlot: pending.find((s) => minutesOf(s.time) >= minutesNow - 60) ?? pending[0],
+      minutesNow,
+      nextSlot: unresolved.find((s) => minutesOf(s.time) >= minutesNow - 60) ?? unresolved[0],
     };
-  }, [now, weekday, slotsQuery, logsQuery.data, setStatus, minutesNow]);
+  }, [now, weekday, slotsQuery, logsQuery.data, setMealStatus, minutesNow]);
 
   return <TodayContext.Provider value={value}>{children}</TodayContext.Provider>;
 }

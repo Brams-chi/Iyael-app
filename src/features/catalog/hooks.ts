@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { queryKeys } from '@/core/queryKeys';
-import type { CatalogRepository } from '@/core/repositories/contracts';
+import type { CatalogRepository, ExerciseInput, IngredientInput } from '@/core/repositories/contracts';
 import { useRepositories } from '@/core/repositories/RepositoryContext';
 
 export type CatalogEntityKey = keyof CatalogRepository;
@@ -81,4 +81,39 @@ export function useDeleteEntity(entity: CatalogEntityKey) {
     mutationFn: (id: string) => repoFor(catalog, entity).remove(id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: keyFor[entity] }),
   });
+}
+
+/* ---------- Ingredientes y ejercicios propios del cliente ---------- */
+
+/** Invalida el catálogo visible (oficial + propio) y las recetas, cuyos nombres de ingredientes pueden cambiar. */
+function usePersonalMutation<V, R>(fn: (vars: V) => Promise<R>, keys: readonly (readonly string[])[]) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => keys.forEach((queryKey) => void queryClient.invalidateQueries({ queryKey })),
+  });
+}
+
+export function useSaveOwnIngredient() {
+  const { personalCatalog } = useRepositories();
+  return usePersonalMutation(
+    ({ id, input }: { id: string | null; input: IngredientInput }) =>
+      id ? personalCatalog.updateIngredient(id, input) : personalCatalog.createIngredient(input),
+    [queryKeys.ingredients, queryKeys.recipes.all]
+  );
+}
+
+export function useRemoveOwnIngredient() {
+  const { personalCatalog } = useRepositories();
+  return usePersonalMutation((id: string) => personalCatalog.removeIngredient(id), [queryKeys.ingredients]);
+}
+
+export function useCreateOwnExercise() {
+  const { personalCatalog } = useRepositories();
+  return usePersonalMutation((input: ExerciseInput) => personalCatalog.createExercise(input), [queryKeys.exercises]);
+}
+
+export function useRemoveOwnExercise() {
+  const { personalCatalog } = useRepositories();
+  return usePersonalMutation((id: string) => personalCatalog.removeExercise(id), [queryKeys.exercises]);
 }

@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 
 import { errorMessage } from '@/core/domain/errors';
-import type { ProposalType } from '@/core/domain/types';
+import type { ProposalPayload, ProposalType } from '@/core/domain/types';
 import { EntityFields } from '@/features/catalog/components/EntityFields';
 import { toFormValues } from '@/features/catalog/fields';
 import { useForm } from '@/shared/hooks/useForm';
@@ -30,7 +30,8 @@ export function ProposalForm({ type, onTypeChange, initialName, onSent }: Propos
     const payload = form.validate();
     if (!payload) return;
     create.mutate(
-      { type, payload: payload as Record<string, string | number> },
+      // bazinga: el payload puede incluir listas (músculos), por eso se tipa como `ProposalPayload`.
+      { type, payload: payload as ProposalPayload },
       { onSuccess: onSent, onError: (e) => form.setFormError(errorMessage(e)) }
     );
   };

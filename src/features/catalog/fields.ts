@@ -1,6 +1,8 @@
 import { z } from 'zod';
 
-import type { ExerciseType } from '@/core/domain/types';
+import { EXERCISE_TYPES, MAX_MUSCLES_PER_EXERCISE, MET_LIMITS } from '@/core/domain/limits';
+import { isMuscleId, muscleList } from '@/core/domain/muscles';
+import type { ExerciseType, MuscleId } from '@/core/domain/types';
 import type { ChipOption } from '@/shared/ui';
 
 import type { CatalogEntityKey } from './hooks';
@@ -15,7 +17,9 @@ export type FieldConfig =
   | { key: string; label: string; kind: 'text'; hint?: string }
   | { key: string; label: string; kind: 'number'; hint?: string }
   | { key: string; label: string; kind: 'select'; options: readonly ChipOption<string>[] }
-  | { key: string; label: string; kind: 'category' };
+  | { key: string; label: string; kind: 'category' }
+  // bazinga: selección múltiple de músculos; `exclude` evita repetir los ya elegidos en la otra lista.
+  | { key: string; label: string; kind: 'muscles'; exclude?: string };
 
 export interface EntityConfig {
   key: CatalogEntityKey;
@@ -38,6 +42,37 @@ const numeric = (max: number, label: string) =>
   );
 
 const name = z.string().trim().min(2, { error: 'Escribe al menos 2 caracteres' }).max(60, { error: 'Máximo 60 caracteres' });
+
+// bazinga: MET opcional (vacío = valor por tipo) con el mismo rango que valida el servidor.
+const optionalMet = z
+  .string()
+  .trim()
+  .transform((raw, ctx) => {
+    if (raw === '') return null;
+    const value = Number(raw.replace(',', '.'));
+    if (!Number.isFinite(value) || value < MET_LIMITS.min || value > MET_LIMITS.max) {
+      ctx.addIssue({ code: 'custom', message: `Usa un MET entre ${MET_LIMITS.min} y ${MET_LIMITS.max}, o déjalo vacío` });
+      return z.NEVER;
+    }
+    return Math.round(value * 10) / 10;
+  });
+
+/** Músculos como texto separado por comas en el formulario → lista validada contra la lista permitida. */
+const muscles = (required: boolean) =>
+  z.string().transform((raw, ctx) => {
+    const ids = raw.split(',').map((s) => s.trim()).filter(Boolean);
+    if (!ids.every(isMuscleId)) {
+      ctx.addIssue({ code: 'custom', message: 'Elige músculos de la lista' });
+      return z.NEVER;
+    }
+    if (required && ids.length === 0) {
+      ctx.addIssue({ code: 'custom', message: 'Elige al menos un músculo principal' });
+      return z.NEVER;
+    }
+    return ids as MuscleId[];
+  });
+
+const muscleIds = (v: unknown): MuscleId[] => (Array.isArray(v) ? v : String(v ?? '').split(',')).map(String).filter(isMuscleId);
 
 export const exerciseTypeOptions: readonly ChipOption<ExerciseType>[] = [
   { value: 'strength', label: 'Fuerza' },
@@ -72,14 +107,20 @@ export const entityConfigs: Record<CatalogEntityKey, EntityConfig> = {
       { key: 'carbs100', label: 'Carbohidratos (g por 100 g)', kind: 'number' },
       { key: 'fat100', label: 'Grasa (g por 100 g)', kind: 'number' },
     ],
-    schema: z.object({
-      name,
-      categoryId: z.string().min(1, { error: 'Elige una categoría' }),
-      kcal100: numeric(900, 'las kilocalorías'),
-      protein100: numeric(100, 'la proteína'),
-      carbs100: numeric(100, 'los carbohidratos'),
-      fat100: numeric(100, 'la grasa'),
-    }),
+    schema: z
+      .object({
+        name,
+        categoryId: z.string().min(1, { error: 'Elige una categoría' }),
+        kcal100: numeric(900, 'las kilocalorías'),
+        protein100: numeric(100, 'la proteína'),
+        carbs100: numeric(100, 'los carbohidratos'),
+        fat100: numeric(100, 'la grasa'),
+      })
+      // Misma regla que valida el servidor (`isValidIngredientValues`).
+      .refine((v) => v.protein100 + v.carbs100 + v.fat100 <= 100, {
+        path: ['fat100'],
+        error: 'Proteína, carbohidratos y grasa no pueden sumar más de 100 g por 100 g',
+      }),
     describe: (row) => ({
       title: String(row.name),
       subtitle: `${fmt(row.kcal100)} kcal · P ${fmt(row.protein100)} · C ${fmt(row.carbs100)} · G ${fmt(row.fat100)}`,
@@ -89,17 +130,37 @@ export const entityConfigs: Record<CatalogEntityKey, EntityConfig> = {
     key: 'exercises',
     title: 'Ejercicios',
     singular: 'ejercicio',
+    // bazinga: el ejercicio se describe con tipo, MET y músculos (P3-A) para estimar gasto y músculos trabajados.
     fields: [
       { key: 'name', label: 'Nombre', kind: 'text' },
-      { key: 'muscleGroup', label: 'Grupo muscular', kind: 'text' },
       { key: 'type', label: 'Tipo', kind: 'select', options: exerciseTypeOptions },
+      {
+        key: 'met',
+        label: 'Intensidad metabólica (MET, opcional)',
+        kind: 'number',
+        hint: 'Si lo dejas vacío usamos un valor según el tipo: fuerza 5, cardio 7, movilidad 2,5.',
+      },
+      { key: 'primaryMuscles', label: 'Músculos principales', kind: 'muscles', exclude: 'secondaryMuscles' },
+      { key: 'secondaryMuscles', label: 'Músculos secundarios (opcional)', kind: 'muscles', exclude: 'primaryMuscles' },
     ],
-    schema: z.object({
-      name,
-      muscleGroup: z.string().trim().min(2, { error: 'Escribe el grupo muscular' }).max(40),
-      type: z.enum(['strength', 'cardio', 'mobility'], { error: 'Elige un tipo' }),
-    }),
-    describe: (row) => ({ title: String(row.name), subtitle: `${String(row.muscleGroup)} · ${typeLabel(row.type)}` }),
+    schema: z
+      .object({
+        name,
+        type: z.enum(EXERCISE_TYPES, { error: 'Elige un tipo' }),
+        met: optionalMet,
+        primaryMuscles: muscles(true),
+        secondaryMuscles: muscles(false),
+      })
+      // Misma regla que valida el servidor (`isValidExerciseProfile`).
+      .refine((v) => v.primaryMuscles.length + v.secondaryMuscles.length <= MAX_MUSCLES_PER_EXERCISE, {
+        path: ['secondaryMuscles'],
+        error: `Elige hasta ${MAX_MUSCLES_PER_EXERCISE} músculos en total`,
+      })
+      .refine((v) => !v.secondaryMuscles.some((m) => v.primaryMuscles.includes(m)), {
+        path: ['secondaryMuscles'],
+        error: 'Un músculo no puede ser principal y secundario a la vez',
+      }),
+    describe: (row) => ({ title: String(row.name), subtitle: `${muscleList(muscleIds(row.primaryMuscles))} · ${typeLabel(row.type)}` }),
   },
 };
 

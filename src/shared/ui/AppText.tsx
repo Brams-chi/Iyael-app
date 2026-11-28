@@ -3,13 +3,14 @@ import { Text, type TextProps } from 'react-native';
 import { useTheme } from '@/shared/theme/ThemeProvider';
 import type { ColorTokens, TypographyVariant } from '@/shared/theme/tokens';
 
-export type TextTone = 'default' | 'muted' | 'accent' | 'danger' | 'onAccent' | 'protein' | 'carbs' | 'fat';
+export type TextTone = 'default' | 'muted' | 'accent' | 'danger' | 'care' | 'onAccent' | 'protein' | 'carbs' | 'fat';
 
 const toneToToken: Record<TextTone, keyof ColorTokens> = {
   default: 'text',
   muted: 'textMuted',
   accent: 'accent',
   danger: 'danger',
+  care: 'care',
   onAccent: 'onAccent',
   protein: 'protein',
   carbs: 'carbs',

@@ -11,13 +11,13 @@ interface IngredientPickerProps {
   /** Ids ya agregados: no se vuelven a ofrecer. */
   excludeIds: ReadonlySet<string>;
   onPick: (ingredient: Ingredient) => void;
-  /** Si existe, la búsqueda sin resultados ofrece proponer el ingrediente. */
-  onPropose?: (name: string) => void;
+  /** Si existe, la búsqueda sin resultados ofrece crear el ingrediente como propio. */
+  onCreate?: (name: string) => void;
 }
 
 const normalize = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
-export function IngredientPicker({ excludeIds, onPick, onPropose }: IngredientPickerProps) {
+export function IngredientPicker({ excludeIds, onPick, onCreate }: IngredientPickerProps) {
   const { spacing } = useTheme();
   const ingredients = useIngredients();
   const categories = useCategories();
@@ -43,8 +43,8 @@ export function IngredientPicker({ excludeIds, onPick, onPropose }: IngredientPi
             return (
               <View style={{ gap: spacing.sm, alignItems: 'flex-start' }}>
                 <AppText tone="muted">{term ? `Sin resultados para "${search.trim()}".` : 'No quedan ingredientes en esta categoría.'}</AppText>
-                {term && onPropose ? (
-                  <Button label={`Proponer "${search.trim()}"`} variant="secondary" compact onPress={() => onPropose(search.trim())} />
+                {term && onCreate ? (
+                  <Button label={`Crear "${search.trim()}"`} icon="add" variant="secondary" compact onPress={() => onCreate(search.trim())} />
                 ) : null}
               </View>
             );
@@ -56,7 +56,7 @@ export function IngredientPicker({ excludeIds, onPick, onPropose }: IngredientPi
                 <ListItem
                   key={ingredient.id}
                   title={ingredient.name}
-                  subtitle={`${ingredient.kcal100} kcal por 100 g`}
+                  subtitle={`${ingredient.ownerId ? 'Mío · ' : ''}${ingredient.kcal100} kcal por 100 g`}
                   right={<IconButton icon="add" accessibilityLabel={`Agregar ${ingredient.name}`} onPress={() => onPick(ingredient)} />}
                 />
               ))}

@@ -6,6 +6,8 @@ import 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppError } from '@/core/domain/errors';
+import { expoReminderScheduler } from '@/core/notifications/expoReminderScheduler';
+import { ReminderSchedulerProvider } from '@/core/notifications/ReminderContext';
 import { createMockRepositories } from '@/core/repositories/mock';
 import { RepositoryProvider } from '@/core/repositories/RepositoryContext';
 import { themePreferenceStore } from '@/core/storage/themePreferenceStore';
@@ -39,7 +41,9 @@ function Providers({ children }: PropsWithChildren) {
       <ThemeProvider storage={themePreferenceStore}>
         <QueryClientProvider client={queryClient}>
           <RepositoryProvider repositories={repositories}>
-            <AuthProvider>{children}</AuthProvider>
+            <ReminderSchedulerProvider scheduler={expoReminderScheduler}>
+              <AuthProvider>{children}</AuthProvider>
+            </ReminderSchedulerProvider>
           </RepositoryProvider>
         </QueryClientProvider>
       </ThemeProvider>

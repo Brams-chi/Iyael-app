@@ -1,10 +1,22 @@
-import type { ConnectionStatus, DateKey, ProposalStatus, RecipeScope, Weekday } from './domain/types';
+import type { ConnectionStatus, DateKey, ProposalStatus, RecipeScope, ReportStatus, Weekday } from './domain/types';
 
 /** Claves de caché centralizadas: invalidar siempre por estos prefijos. */
 export const queryKeys = {
   profile: {
     all: ['profile'] as const,
     bodyMetrics: ['profile', 'body-metrics'] as const,
+    targets: ['profile', 'nutrition-targets'] as const,
+  },
+  foodLog: {
+    all: ['food-log'] as const,
+    day: (date: DateKey) => ['food-log', 'day', date] as const,
+  },
+  // bazinga: sugerencias según el gasto extra a reponer (redondeado para no fragmentar la caché).
+  snacks: (kcal: number) => ['snacks', kcal] as const,
+  bodyScans: ['body-scans'] as const,
+  reports: {
+    all: ['reports'] as const,
+    list: (status: ReportStatus) => ['reports', 'list', status] as const,
   },
   categories: ['catalog', 'categories'] as const,
   ingredients: ['catalog', 'ingredients'] as const,
@@ -25,6 +37,7 @@ export const queryKeys = {
     list: ['routines', 'list'] as const,
     detail: (id: string) => ['routines', 'detail', id] as const,
     logs: (date: DateKey) => ['routines', 'logs', date] as const,
+    extras: (date: DateKey) => ['routines', 'extras', date] as const,
   },
   social: {
     all: ['social'] as const,

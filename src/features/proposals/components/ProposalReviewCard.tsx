@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { errorMessage } from '@/core/domain/errors';
-import type { Proposal } from '@/core/domain/types';
+import type { Proposal, ProposalPayload } from '@/core/domain/types';
 import { EntityFields } from '@/features/catalog/components/EntityFields';
 import { toFormValues } from '@/features/catalog/fields';
 import { useForm } from '@/shared/hooks/useForm';
@@ -32,7 +32,8 @@ export function ProposalReviewCard({ proposal }: { proposal: Proposal }) {
       return;
     }
     review.mutate(
-      { id: proposal.id, approve: true, payload: payload as Record<string, string | number> },
+      // bazinga: el payload puede incluir listas (músculos).
+      { id: proposal.id, approve: true, payload: payload as ProposalPayload },
       { onError: (e) => form.setFormError(errorMessage(e)) }
     );
   };

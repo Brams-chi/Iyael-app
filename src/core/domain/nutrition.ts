@@ -1,4 +1,4 @@
-import type { GoalId, Ingredient, MacroSplit, RecipeIngredientLine, RecipeNutrition } from './types';
+import type { GoalId, Ingredient, MacroSplit, NutrientTotals, RecipeIngredientLine, RecipeNutrition } from './types';
 
 /** Factores de Atwater: kcal por gramo de cada macronutriente. */
 export const KCAL_PER_GRAM = { protein: 4, carbs: 4, fat: 9 } as const;
@@ -23,6 +23,38 @@ export const goalRules: readonly GoalRule[] = [
 ];
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
+
+/** Nutrientes de una cantidad en gramos de un ingrediente. */
+export function nutrientsOf(ingredient: Pick<Ingredient, 'kcal100' | 'protein100' | 'carbs100' | 'fat100'>, grams: number): NutrientTotals {
+  const factor = grams / 100;
+  return {
+    kcal: Math.round(ingredient.kcal100 * factor),
+    protein: round1(ingredient.protein100 * factor),
+    carbs: round1(ingredient.carbs100 * factor),
+    fat: round1(ingredient.fat100 * factor),
+  };
+}
+
+/** Suma de nutrientes (registro diario). */
+export function sumNutrients(items: readonly NutrientTotals[]): NutrientTotals {
+  const total = items.reduce(
+    (acc, n) => ({ kcal: acc.kcal + n.kcal, protein: acc.protein + n.protein, carbs: acc.carbs + n.carbs, fat: acc.fat + n.fat }),
+    { kcal: 0, protein: 0, carbs: 0, fat: 0 }
+  );
+  return { kcal: Math.round(total.kcal), protein: round1(total.protein), carbs: round1(total.carbs), fat: round1(total.fat) };
+}
+
+/** Reparto de kcal por macro a partir de gramos. */
+export function splitOf(totals: Pick<NutrientTotals, 'protein' | 'carbs' | 'fat'>): MacroSplit {
+  const p = totals.protein * KCAL_PER_GRAM.protein;
+  const c = totals.carbs * KCAL_PER_GRAM.carbs;
+  const f = totals.fat * KCAL_PER_GRAM.fat;
+  const kcal = p + c + f;
+  return kcal > 0 ? { protein: p / kcal, carbs: c / kcal, fat: f / kcal } : { protein: 0, carbs: 0, fat: 0 };
+}
+
+/** Metas por defecto mientras el usuario no define las suyas (referenciales). */
+export const DEFAULT_TARGETS: NutrientTotals = { kcal: 2000, protein: 100, carbs: 250, fat: 65 };
 
 /** Función pura: mismas entradas, mismo resultado, en la app y en la API. */
 export function evaluateRecipe(

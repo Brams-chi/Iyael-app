@@ -10,7 +10,7 @@ import { useRecipeEditor } from '../RecipeEditorContext';
 
 export function IngredientsStep() {
   const { spacing } = useTheme();
-  const { draft, errors, ingredientsById, nutrition, canPropose, addIngredient, setGrams, removeIngredient, proposeIngredient } = useRecipeEditor();
+  const { draft, errors, ingredientsById, nutrition, canCreateIngredient, addIngredient, setGrams, removeIngredient, createIngredient } = useRecipeEditor();
   const added = useMemo(() => new Set(draft.ingredients.map((l) => l.ingredientId)), [draft.ingredients]);
 
   return (
@@ -49,7 +49,7 @@ export function IngredientsStep() {
       })}
 
       <SectionHeader title="Agregar ingredientes" />
-      <IngredientPicker excludeIds={added} onPick={addIngredient} onPropose={canPropose ? proposeIngredient : undefined} />
+      <IngredientPicker excludeIds={added} onPick={addIngredient} onCreate={canCreateIngredient ? createIngredient : undefined} />
     </View>
   );
 }

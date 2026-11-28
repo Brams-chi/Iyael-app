@@ -2,7 +2,7 @@ import type { TextStyle } from 'react-native';
 
 /**
  * Única fuente de verdad visual de la app.
- * El color comunica significado: `accent` = acción / cumplido;
+ * El color comunica significado: `accent` = acción / cumplido; `care` = acompañamiento;
  * `protein`, `carbs` y `fat` se reservan para macronutrientes.
  */
 const light = {
@@ -18,6 +18,9 @@ const light = {
   onAccent: '#FFFFFF',
   danger: '#B3261E',
   dangerSoft: '#F9DEDC',
+  /** Mensajes de cuidado/acompañamiento: cálido, nunca alarmante (no usar `danger`). */
+  care: '#8A5300',
+  careSoft: '#FBEFD9',
   protein: '#B63F59',
   carbs: '#B8760F',
   fat: '#3A67A6',
@@ -38,6 +41,8 @@ const dark: ColorTokens = {
   onAccent: '#0A1A12',
   danger: '#F2B8B5',
   dangerSoft: '#3B1B19',
+  care: '#F0C27A',
+  careSoft: '#3A2D18',
   protein: '#E57890',
   carbs: '#E2A54A',
   fat: '#80A7E0',

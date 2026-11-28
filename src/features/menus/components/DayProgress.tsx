@@ -4,13 +4,14 @@ import { mealTypeLabel } from '../mealTypes';
 import { useToday } from '../TodayContext';
 
 export function DayProgress() {
-  const { done, total, nextSlot } = useToday();
+  const { done, skipped, total, nextSlot } = useToday();
   const complete = total > 0 && done === total;
 
   return (
     <Card highlighted={complete}>
       <AppText variant="subheading" style={{ fontVariant: ['tabular-nums'] }}>
-        {complete ? '¡Día completo!' : `${done} de ${total} comidas`}
+        {/* bazinga: las omitidas se informan aparte para que el avance refleje lo realmente comido. */}
+        {complete ? '¡Día completo!' : `${done} de ${total} comidas${skipped ? ` · ${skipped} sin comer` : ''}`}
       </AppText>
       <ProgressBar value={total ? done / total : 0} accessibilityLabel="Avance de comidas del día" />
       <AppText variant="caption" tone="muted">

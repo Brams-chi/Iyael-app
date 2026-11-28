@@ -2,7 +2,6 @@ import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import type { Recipe } from '@/core/domain/types';
-import { useIngredientMap } from '@/features/catalog/hooks';
 import { GoalBadges } from '@/features/nutrition/components/GoalBadges';
 import { MacroSummary } from '@/features/nutrition/components/MacroSummary';
 import { useTheme } from '@/shared/theme/ThemeProvider';
@@ -23,7 +22,6 @@ interface RecipeDetailProps {
 /** Muestra la evaluación antes que la preparación. */
 export function RecipeDetail({ recipe, actions }: RecipeDetailProps) {
   const { spacing } = useTheme();
-  const { map } = useIngredientMap();
   const [tab, setTab] = useState<Tab>('ingredients');
 
   return (
@@ -46,7 +44,7 @@ export function RecipeDetail({ recipe, actions }: RecipeDetailProps) {
       {tab === 'ingredients' ? (
         <View>
           {recipe.ingredients.map((line) => (
-            <ListItem key={line.ingredientId} title={map.get(line.ingredientId)?.name ?? 'Ingrediente'} right={<AppText tone="muted">{line.grams} g</AppText>} />
+            <ListItem key={line.ingredientId} title={recipe.ingredientNames[line.ingredientId] ?? 'Ingrediente'} right={<AppText tone="muted">{line.grams} g</AppText>} />
           ))}
         </View>
       ) : (

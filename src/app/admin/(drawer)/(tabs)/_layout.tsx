@@ -1,12 +1,15 @@
 import { router, Tabs } from 'expo-router';
 
 import { useProposals } from '@/features/proposals/hooks';
+import { useReports } from '@/features/reports/hooks';
 import { useTheme } from '@/shared/theme/ThemeProvider';
 import { HeaderMenuButton, IconButton, tabBarIcon } from '@/shared/ui';
 
 export default function AdminTabsLayout() {
   const { colors, spacing } = useTheme();
   const pending = useProposals('pending').data?.length ?? 0;
+  const openReports = useReports('open').data?.length ?? 0;
+  const badgeStyle = { backgroundColor: colors.accent, color: colors.onAccent };
 
   return (
     <Tabs
@@ -38,7 +41,16 @@ export default function AdminTabsLayout() {
           title: 'Propuestas',
           tabBarIcon: tabBarIcon('proposals'),
           tabBarBadge: pending > 0 ? pending : undefined,
-          tabBarBadgeStyle: { backgroundColor: colors.accent, color: colors.onAccent },
+          tabBarBadgeStyle: badgeStyle,
+        }}
+      />
+      <Tabs.Screen
+        name="reports"
+        options={{
+          title: 'Denuncias',
+          tabBarIcon: tabBarIcon('flag'),
+          tabBarBadge: openReports > 0 ? openReports : undefined,
+          tabBarBadgeStyle: badgeStyle,
         }}
       />
     </Tabs>

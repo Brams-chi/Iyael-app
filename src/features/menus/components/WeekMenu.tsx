@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import type { Weekday } from '@/core/domain/types';
@@ -9,8 +9,14 @@ import { AppText, QueryState, SectionHeader, WeekStrip } from '@/shared/ui';
 import { useWeekSlots } from '../hooks';
 import { MealTimeline } from './MealTimeline';
 
+interface WeekMenuProps {
+  onOpenRecipe: (recipeId: string) => void;
+  // bazinga: espacio para contenido del día elegido (p. ej. el requerimiento diario) sin acoplar Menús a otra feature.
+  renderDayHeader?: (day: Weekday) => ReactNode;
+}
+
 /** Menú semanal: elegir un día y ver sus comidas con hora y recordatorio. */
-export function WeekMenu({ onOpenRecipe }: { onOpenRecipe: (recipeId: string) => void }) {
+export function WeekMenu({ onOpenRecipe, renderDayHeader }: WeekMenuProps) {
   const { spacing } = useTheme();
   const today = weekdayOf(new Date());
   const [day, setDay] = useState<Weekday>(today);
@@ -21,6 +27,7 @@ export function WeekMenu({ onOpenRecipe }: { onOpenRecipe: (recipeId: string) =>
     <View style={{ gap: spacing.lg }}>
       <WeekStrip selected={day} onSelect={setDay} activeDays={activeDays} today={today} />
       <SectionHeader title={weekdayLabel(day, 'long')} />
+      {renderDayHeader?.(day)}
       <QueryState
         query={week}
         isEmpty={(slots) => !slots.some((s) => s.weekday === day)}

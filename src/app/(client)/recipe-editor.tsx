@@ -9,7 +9,7 @@ export default function ClientRecipeEditorRoute() {
       recipeId={id}
       onCancel={() => router.back()}
       onSaved={(recipe) => (id ? router.back() : router.replace(`/recipes/${recipe.id}`))}
-      onProposeIngredient={(name) => router.push({ pathname: '/propose', params: { type: 'ingredient', name } })}
+      onCreateIngredient={(name) => router.push({ pathname: '/ingredient-editor', params: { name } })}
     />
   );
 }

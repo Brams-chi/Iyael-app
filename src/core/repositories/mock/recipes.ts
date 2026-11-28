@@ -9,11 +9,22 @@ import type { Guard } from './session';
 export function createMockRecipeRepository(db: MockDb, guard: Guard): RecipeRepository {
   const ingredientMap = () => new Map(db.ingredients.map((i) => [i.id, i]));
 
-  const toRecipe = (row: MockRecipe): Recipe => ({
-    ...row,
-    authorName: row.ownerId ? (db.users.find((u) => u.id === row.ownerId)?.displayName ?? 'Usuario') : 'Lunchy',
-    nutrition: evaluateRecipe(row.ingredients, ingredientMap(), row.servings),
-  });
+  const toRecipe = (row: MockRecipe): Recipe => {
+    const map = ingredientMap();
+    return {
+      ...row,
+      authorName: row.ownerId ? (db.users.find((u) => u.id === row.ownerId)?.displayName ?? 'Usuario') : 'Lunchy',
+      nutrition: evaluateRecipe(row.ingredients, map, row.servings),
+      // Sólo los nombres de lo que usa la receta: no se exponen los demás ingredientes privados del autor.
+      ingredientNames: Object.fromEntries(row.ingredients.map((l) => [l.ingredientId, map.get(l.ingredientId)?.name ?? 'Ingrediente eliminado'])),
+    };
+  };
+
+  /** Una receta sólo puede usar ingredientes del catálogo o propios de quien la guarda. */
+  const ensureUsableIngredients = (lines: readonly { ingredientId: string }[], ownerId: string | null) => {
+    const usable = lines.every((l) => db.ingredients.some((i) => i.id === l.ingredientId && (i.ownerId === null || i.ownerId === ownerId)));
+    if (!usable) throw new AppError('validation', 'La receta incluye un ingrediente que no está disponible.');
+  };
 
   /** Ids de recetas compartidas con el usuario. */
   const sharedIds = (userId: string) =>
@@ -53,10 +64,12 @@ export function createMockRecipeRepository(db: MockDb, guard: Guard): RecipeRepo
     async create(input) {
       await delay(400);
       const user = await guard.currentUser();
+      const ownerId = user.role === 'admin' ? null : user.id;
+      ensureUsableIngredients(input.ingredients, ownerId);
       const row: MockRecipe = {
         ...input,
         id: newId('r'),
-        ownerId: user.role === 'admin' ? null : user.id,
+        ownerId,
         updatedAt: new Date().toISOString(),
       };
       db.recipes.push(row);
@@ -66,6 +79,7 @@ export function createMockRecipeRepository(db: MockDb, guard: Guard): RecipeRepo
     async update(id, input) {
       await delay(400);
       const row = await findWritable(id);
+      ensureUsableIngredients(input.ingredients, row.ownerId);
       Object.assign(row, input, { updatedAt: new Date().toISOString() });
       return toRecipe(row);
     },

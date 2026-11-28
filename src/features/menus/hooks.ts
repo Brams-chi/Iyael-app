@@ -37,6 +37,10 @@ export function useSetMealStatus(date: DateKey) {
       return { previous };
     },
     onError: (_error, _vars, context) => queryClient.setQueryData(key, context?.previous),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: key });
+      // Las comidas hechas suman al registro diario de alimentación.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.foodLog.day(date) });
+    },
   });
 }

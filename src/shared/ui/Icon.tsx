@@ -34,6 +34,14 @@ const icons = {
   about: { ios: 'info.circle', android: 'info', web: 'info' },
   faq: { ios: 'questionmark.circle', android: 'help', web: 'help' },
   bodyData: { ios: 'figure', android: 'monitor_weight', web: 'monitor_weight' },
+  heart: { ios: 'heart', android: 'favorite', web: 'favorite' },
+  scan: { ios: 'chart.line.uptrend.xyaxis', android: 'monitoring', web: 'monitoring' },
+  attach: { ios: 'paperclip', android: 'attach_file', web: 'attach_file' },
+  flag: { ios: 'flag', android: 'flag', web: 'flag' },
+  food: { ios: 'takeoutbag.and.cup.and.straw', android: 'lunch_dining', web: 'lunch_dining' },
+  trendUp: { ios: 'arrow.up.right', android: 'trending_up', web: 'trending_up' },
+  trendDown: { ios: 'arrow.down.right', android: 'trending_down', web: 'trending_down' },
+  trendFlat: { ios: 'arrow.right', android: 'trending_flat', web: 'trending_flat' },
 } as const satisfies Record<string, Extract<SymbolViewProps['name'], object>>;
 
 export type IconName = keyof typeof icons;
